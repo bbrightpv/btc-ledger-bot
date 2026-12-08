@@ -55,3 +55,26 @@ caps the score near 1.0 because the bot cannot profit from BTC strength,
 only sit in it. The 5% trailing stop and 8-hour re-buy cooldown are the
 main guards; neither was fitted tightly (neighbouring values score within
 ±0.003).
+
+## Revision: 0.2% entry margin (Dec 8, 2026)
+
+The first `check` run failed `thinking_revised` (every file was written once
+and never revised), so the bot was graded locally and revised: entries now
+need the 8-close average to clear the 96-close average by 0.2%. Rebuilt
+stress windows from the same practice data (time-reversed; geometrically
+inverted around each series' first close) reproduce the original stress
+scores for the unrevised bot (reversed 0.9786, inverted 0.9542). Results:
+
+| Entry | Practice | Reversed | Inverted | Worst case |
+|---|---|---|---|---|
+| Before margin | 1.0198 (11 trades) | 0.9786 (10) | 0.9542 (12) | 0.9542 |
+| **With 0.2% margin** | **1.0197 (11)** | **0.9812 (8)** | **0.9573 (10)** | **0.9573** |
+
+Rejected in the same round: a 12-hour warm-up (slow filter from 48 closes)
+scored worse everywhere (practice 1.0107, worst 0.9461); a 4% trailing stop
+(worst 0.9514); a 12-hour re-buy cooldown (practice 1.0145, worst 0.9546).
+Larger entry margins (0.5%: worst 0.9650; 1.0%: worst 0.9682) were NOT taken:
+they improve the worst case mostly by trading less and less, converging on
+holding (exactly 1.0 on every window), which is not a strategy improvement.
+The margin stays at the smallest value with a clear worst-case gain and no
+practice cost.

@@ -9,7 +9,10 @@
 // Strategy (see STRATEGY.md for the reasoning):
 //   - Per asset, keep the closes. Enter when the 8-close average is above the
 //     96-close average (2h vs 24h trend) AND the close is above the close 8 steps
-//     ago (2h momentum). Buy 20% of total holdings.
+//     ago (2h momentum). Buy 20% of total holdings. The fast average must clear
+//     the slow one by 0.2%: on a flat trend the averages sit within noise of each
+//     other, and entries there only paid fees on the falling stress windows
+//     (worst case 0.9542 -> 0.9573 with practice unchanged at 1.0197).
 //   - Exit the whole position when the 8-close average falls below the 96-close
 //     average, or on a 5% trailing stop from the peak close since entry.
 //   - At most 3 positions at once; after selling an asset, wait 32 steps (8h)
@@ -36,6 +39,7 @@ const BUY_PCT = 20; // percent of total holdings per entry
 const MAX_POSITIONS = 3;
 const STOP_PCT = 5; // trailing stop, percent below the peak close since entry
 const COOLDOWN_STEPS = 32; // 8 hours after a sell before re-buying the asset
+const ENTRY_MARGIN_PERMILLE = 2; // 0.2%: the fast average must clear the slow one by this much to enter
 const HOLD = '{"action":"hold"}\n';
 
 const afterFee = (x: bigint): bigint => (x * 9970n) / 10000n;
@@ -188,7 +192,7 @@ function decide(line: string): string {
   if (npos >= MAX_POSITIONS) return HOLD;
   if (stepIdx - v.lastSellStep < COOLDOWN_STEPS) return HOLD;
   if (h.length < SLOW_N) return HOLD;
-  if (sma(h, FAST_N) <= sma(h, SLOW_N)) return HOLD;
+  if (sma(h, FAST_N) * 1000n <= sma(h, SLOW_N) * BigInt(1000 + ENTRY_MARGIN_PERMILLE)) return HOLD;
   if (k <= h[h.length - 1 - MOM_N]!) return HOLD;
 
   const e = equity();
